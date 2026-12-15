@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مركز iCAN — الحسابات</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --blue-900: #0a1f44;
+    --blue-800: #0d47a1;
+    --blue-700: #1565c0;
+    --blue-600: #1976d2;
+    --blue-500: #2196f3;
+    --blue-400: #42a5f5;
+    --blue-300: #90caf9;
+    --blue-100: #e3f2fd;
+    --blue-50:  #f5f9ff;
+    --shadow-sm: 0 2px 8px rgba(10,31,68,.06);
+    --shadow-md: 0 8px 24px rgba(10,31,68,.10);
+    --shadow-lg: 0 16px 48px rgba(10,31,68,.15);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #f0f7ff 0%, #e3f2fd 50%, #ffffff 100%);
+    color: var(--blue-900);
+    font-size: 15px;
+  }
+
+  /* ==================== شاشة الدخول ==================== */
+  #loginScreen {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #0d47a1 0%, #1565c0 40%, #2196f3 100%);
+    z-index: 1000;
+    padding: 20px;
+  }
+  #loginScreen::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255,255,255,.1) 0%, transparent 50%);
+  }
+  .login-box {
+    position: relative;
+    background: #fff;
+    padding: 48px 36px 36px;
+    border-radius: 28px;
+    box-shadow: var(--shadow-lg);
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+    animation: popIn .6s cubic-bezier(.34,1.56,.64,1);
+  }
+  .login-logo {
+    width: 88px; height: 88px;
+    background: linear-gradient(135deg, #2196f3, #0d47a1);
+    color: #fff;
+    border-radius: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 800;
+    margin: 0 auto 20px;
+    box-shadow: 0 12px 32px rgba(33,150,243,.45);
+    transform: rotate(-3deg);
+    letter-spacing: -1px;
+  }
+  .login-box h2 {
+    color: var(--blue-900);
+    font-size: 24px;
+    margin-bottom: 6px;
+    font-weight: 800;
+  }
+  .login-box .sub {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+  .login-box input {
+    width: 100%;
+    padding: 14px 18px;
+    border: 2px solid #e3f2fd;
+    border-radius: 14px;
+    font-size: 16px;
+    text-align: center;
+    letter-spacing: 6px;
+    margin-bottom: 16px;
+    transition: all .2s;
+    background: var(--blue-50);
+  }
+  .login-box input:focus {
+    outline: none;
+    border-color: var(--blue-500);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(33,150,243,.12);
+  }
+  .login-box button {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #2196f3, #0d47a1);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 8px 20px rgba(13,71,161,.3);
+  }
+  .login-box button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(13,71,161,.4);
+  }
+  #loginError {
+    color: #dc2626;
+    font-size: 13px;
+    margin-top: 12px;
+    min-height: 18px;
+    font-weight: 600;
+  }
+
+  /* ==================== التطبيق ==================== */
+  #app { display: none; padding: 24px 20px 60px; max-width: 1200px; margin: 0 auto; }
+
+  /* الهيدر */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-icon {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #2196f3, #0d47a1);
+    color: #fff;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800;
+    box-shadow: 0 6px 16px rgba(13,71,161,.3);
+  }
+  .brand-text h1 {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--blue-900);
+    line-height: 1.2;
+  }
+  .brand-text .subtitle {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .logout-btn {
+    padding: 10px 20px;
+    background: #fff;
+    color: #dc2626;
+    border: 2px solid #fecaca;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: var(--shadow-sm);
+  }
+  .logout-btn:hover { background: #fee2e2; transform: translateY(-2px); }
+
+  /* التابس */
+  .tabs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    background: #fff;
+    padding: 8px;
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .tab {
+    padding: 12px 32px;
+    background: transparent;
+    color: var(--blue-700);
+    cursor: pointer;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 15px;
+    transition: all .2s;
+    border: none;
+  }
+  .tab:hover { background: var(--blue-50); }
+  .tab.active {
+    background: linear-gradient(135deg, #2196f3, #0d47a1);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(13,71,161,.35);
+  }
+
+  /* الأقسام */
+  .section {
+    display: none;
+    background: #fff;
+    padding: 28px;
+    border-radius: 24px;
+    box-shadow: var(--shadow-md);
+    animation: fadeIn .35s ease;
+  }
+  .section.active { display: block; }
+
+  /* عنوان مركز iCAN */
+  .ican-banner {
+    text-align: center;
+    padding: 24px 20px;
+    margin-bottom: 24px;
+    background: linear-gradient(135deg, #e3f2fd 0%, #f0f7ff 100%);
+    border-radius: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .ican-banner::before {
+    content: '';
+    position: absolute;
+    top: -50%; right: -20%;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(33,150,243,.15), transparent 70%);
+    border-radius: 50%;
+  }
+  .ican-banner h2 {
+    position: relative;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--blue-700);
+    letter-spacing: 1.5px;
+  }
+  .ican-banner .tag {
+    position: relative;
+    display: inline-block;
+    margin-top: 8px;
+    padding: 5px 16px;
+    background: linear-gradient(135deg, #2196f3, #0d47a1);
+    color: #fff;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .5px;
+  }
+
+  /* نموذج الإدخال */
+  .form-card {
+    background: var(--blue-50);
+    padding: 20px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+    border: 1px solid #e3f2fd;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  input[type="text"], input[type="number"], input[type="date"], input[type="password"] {
+    padding: 12px 14px;
+    border: 2px solid #e3f2fd;
+    border-radius: 12px;
+    font-size: 14px;
+    transition: all .2s;
+    width: 100%;
+    background: #fff;
+    color: var(--blue-900);
+  }
+  input:focus {
+    outline: none;
+    border-color: var(--blue-500);
+    box-shadow: 0 0 0 3px rgba(33,150,243,.12);
+  }
+  label.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 2px solid #e3f2fd;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--blue-700);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  label.checkbox-label:hover { border-color: var(--blue-300); }
+  label.checkbox-label input { width: auto; cursor: pointer; }
+
+  /* الأزرار */
+  .btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    transition: all .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #2196f3, #0d47a1);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(13,71,161,.25);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(13,71,161,.35); }
+  .btn-success {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(22,163,74,.25);
+  }
+  .btn-success:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(22,163,74,.35); }
+  .btn-danger {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(220,38,38,.25);
+  }
+  .btn-danger:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(220,38,38,.35); }
+  .btn-sm { padding: 7px 14px; font-size: 12px; }
+
+  /* الجداول */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid #e3f2fd;
+    margin-top: 16px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th, td {
+    padding: 14px 12px;
+    text-align: center;
+    border-bottom: 1px solid #e3f2fd;
+  }
+  th {
+    background: linear-gradient(135deg, #1976d2, #0d47a1);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: .3px;
+  }
+  tbody tr { transition: background .15s; }
+  tbody tr:hover { background: var(--blue-50); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .badge {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #b45309;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  /* الإحصائيات */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .stat-card {
+    background: linear-gradient(135deg, #1976d2 0%, #2196f3 100%);
+    color: #fff;
+    padding: 18px 16px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(25,118,210,.25);
+    transition: transform .2s;
+  }
+  .stat-card:hover { transform: translateY(-3px); }
+  .stat-card strong {
+    font-size: 26px;
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 800;
+  }
+  .stat-card span {
+    font-size: 12px;
+    opacity: .92;
+    font-weight: 600;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 2px dashed #e3f2fd;
+  }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(.85) translateY(20px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    #app { padding: 16px 12px 40px; }
+    .top-bar { flex-direction: column; align-items: stretch; }
+    .brand-text h1 { font-size: 18px; }
+    .tab { padding: 10px 20px; font-size: 13px; }
+    .section { padding: 18px 14px; }
+    .ican-banner h2 { font-size: 22px; }
+    .stat-card strong { font-size: 20px; }
+    th, td { padding: 10px 8px; font-size: 12px; }
+    .summary { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- 🔐 شاشة الدخول -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">iC</div>
+    <h2>مركز iCAN</h2>
+    <div class="sub">ادخل الباسورد للمتابعة</div>
+    <input id="pwInput" type="password" placeholder="••••" maxlength="10" onkeypress="if(event.key==='Enter') tryLogin()">
+    <button onclick="tryLogin()">🔓 دخول</button>
+    <div id="loginError"></div>
+  </div>
+</div>
+
+<!-- 💙 التطبيق -->
+<div id="app">
+
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-icon">iC</div>
+      <div class="brand-text">
+        <h1>مركز iCAN</h1>
+        <div class="subtitle">نظام الحسابات والجلسات والتقييمات</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">🚪 خروج</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('sessions', this)">📅 الجلسات</button>
+    <button class="tab" onclick="switchTab('assessments', this)">📋 التقييمات</button>
+  </div>
+
+  <!-- قسم الجلسات -->
+  <div id="sessions" class="section active">
+    <div class="form-card">
+      <div class="form-row">
+        <input id="sName" type="text" placeholder="اسم العميل">
+        <input id="sCount" type="number" placeholder="عدد الجلسات" min="1">
+        <input id="sDuration" type="number" placeholder="المدة (دقيقة)" min="1">
+        <input id="sCost" type="number" placeholder="التكلفة الكلية" min="0">
+        <input id="sDate" type="date">
+        <label class="checkbox-label">
+          <input id="sReport" type="checkbox"> ⚠️ Report
+        </label>
+      </div>
+      <button class="btn btn-primary" onclick="addSession()">➕ إضافة جلسة</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="sTable">
+        <thead>
+          <tr><th>الاسم</th><th>العدد</th><th>المدة</th><th>التكلفة</th><th>التاريخ</th><th>ملاحظة</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="summary" id="sSummary"></div>
+
+    <div class="toolbar">
+      <button class="btn btn-success" onclick="exportExcel()">📤 تصدير Excel (شيت حسابات)</button>
+      <button class="btn btn-danger" onclick="clearAll('sessions')">🗑️ مسح الجلسات</button>
+    </div>
+  </div>
+
+  <!-- قسم التقييمات -->
+  <div id="assessments" class="section">
+    <div class="ican-banner">
+      <h2>مركز iCAN</h2>
+      <span class="tag">✨ تقييمات العملاء</span>
+    </div>
+
+    <div class="form-card">
+      <div class="form-row">
+        <input id="aName" type="text" placeholder="اسم العميل">
+        <input id="aCount" type="number" placeholder="عدد التقييمات" min="1">
+        <input id="aCost" type="number" placeholder="التكلفة الكلية" min="0">
+        <input id="aDate" type="date">
+        <label class="checkbox-label">
+          <input id="aReport" type="checkbox"> ⚠️ Report
+        </label>
+      </div>
+      <button class="btn btn-primary" onclick="addAssessment()">➕ إضافة تقييم</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="aTable">
+        <thead>
+          <tr><th>الاسم</th><th>العدد</th><th>التكلفة</th><th>التاريخ</th><th>ملاحظة</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="summary" id="aSummary"></div>
+
+    <div class="toolbar">
+      <button class="btn btn-success" onclick="exportExcel()">📤 تصدير Excel (شيت حسابات)</button>
+      <button class="btn btn-danger" onclick="clearAll('assessments')">🗑️ مسح التقييمات</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== 🔐 نظام الباسورد ====================
+const PASSWORD = '1234';
+const AUTH_KEY = 'ican_auth';
+
+function tryLogin() {
+  const input = document.getElementById('pwInput').value;
+  const err = document.getElementById('loginError');
+  if (input === PASSWORD) {
+    sessionStorage.setItem(AUTH_KEY, '1');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    err.textContent = '';
+  } else {
+    err.textContent = '❌ باسورد غلط، حاول تاني';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+
+function logout() {
+  if (!confirm('تسجيل الخروج؟')) return;
+  sessionStorage.removeItem(AUTH_KEY);
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('pwInput').value = '';
+}
+
+// ==================== 📦 البيانات ====================
+let sessions = JSON.parse(localStorage.getItem('sessions') || '[]');
+let assessments = JSON.parse(localStorage.getItem('assessments') || '[]');
+
+function save() {
+  localStorage.setItem('sessions', JSON.stringify(sessions));
+  localStorage.setItem('assessments', JSON.stringify(assessments));
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ==================== ➕ إضافة ====================
+function addSession() {
+  const name = sName.value.trim();
+  if (!name) return alert('اكتب الاسم');
+  sessions.push({
+    id: Date.now(),
+    name,
+    count: +sCount.value || 0,
+    duration: +sDuration.value || 0,
+    cost: +sCost.value || 0,
+    date: sDate.value || new Date().toISOString().slice(0,10),
+    report: sReport.checked
+  });
+  save(); render(); resetInputs(['sName','sCount','sDuration','sCost','sDate']); sReport.checked=false;
+}
+
+function addAssessment() {
+  const name = aName.value.trim();
+  if (!name) return alert('اكتب الاسم');
+  assessments.push({
+    id: Date.now(),
+    name,
+    count: +aCount.value || 0,
+    cost: +aCost.value || 0,
+    date: aDate.value || new Date().toISOString().slice(0,10),
+    report: aReport.checked
+  });
+  save(); render(); resetInputs(['aName','aCount','aCost','aDate']); aReport.checked=false;
+}
+
+function resetInputs(ids){ ids.forEach(i => document.getElementById(i).value = ''); }
+
+function delItem(type, id) {
+  if (!confirm('متأكد من الحذف؟')) return;
+  if (type==='sessions') sessions = sessions.filter(x => x.id !== id);
+  else assessments = assessments.filter(x => x.id !== id);
+  save(); render();
+}
+
+function clearAll(type) {
+  if (!confirm('مسح الكل؟')) return;
+  if (type==='sessions') sessions = []; else assessments = [];
+  save(); render();
+}
+
+// ==================== 🎨 عرض ====================
+function render() {
+  const sBody = document.querySelector('#sTable tbody');
+  sBody.innerHTML = sessions.length
+    ? sessions.map(s => `
+      <tr>
+        <td>${s.name}</td>
+        <td>${s.count}</td>
+        <td>${s.duration} د</td>
+        <td>${s.cost.toLocaleString()}</td>
+        <td>${s.date}</td>
+        <td>${s.report ? '<span class="badge">⚠️ Report</span>' : '—'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="delItem('sessions',${s.id})">حذف</button></td>
+      </tr>
+    `).join('')
+    : '<tr><td colspan="7" style="color:#94a3b8;padding:30px;">لا توجد جلسات مسجلة</td></tr>';
+
+  const aBody = document.querySelector('#aTable tbody');
+  aBody.innerHTML = assessments.length
+    ? assessments.map(a => `
+      <tr>
+        <td>${a.name}</td>
+        <td>${a.count}</td>
+        <td>${a.cost.toLocaleString()}</td>
+        <td>${a.date}</td>
+        <td>${a.report ? '<span class="badge">⚠️ Report</span>' : '—'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="delItem('assessments',${a.id})">حذف</button></td>
+      </tr>
+    `).join('')
+    : '<tr><td colspan="6" style="color:#94a3b8;padding:30px;">لا توجد تقييمات مسجلة</td></tr>';
+
+  renderSummaries();
+}
+
+function renderSummaries() {
+  const thisMonth = new Date().toISOString().slice(0,7);
+  const sMonth = sessions.filter(s => s.date.startsWith(thisMonth));
+  const aMonth = assessments.filter(a => a.date.startsWith(thisMonth));
+
+  const sTotalCount = sMonth.reduce((sum,s) => sum + s.count, 0);
+  const sTotalCost  = sMonth.reduce((sum,s) => sum + s.cost, 0);
+  const sTotalMin   = sMonth.reduce((sum,s) => sum + s.duration*s.count, 0);
+
+  sSummary.innerHTML = `
+    <div class="stat-card"><strong>${sMonth.length}</strong><span>عمليات هذا الشهر</span></div>
+    <div class="stat-card"><strong>${sTotalCount}</strong><span>إجمالي الجلسات</span></div>
+    <div class="stat-card"><strong>${sTotalMin}</strong><span>إجمالي الدقائق</span></div>
+    <div class="stat-card"><strong>${sTotalCost.toLocaleString()}</strong><span>إجمالي التكلفة</span></div>
+  `;
+
+  const aTotalCount = aMonth.reduce((sum,a) => sum + a.count, 0);
+  const aTotalCost  = aMonth.reduce((sum,a) => sum + a.cost, 0);
+
+  aSummary.innerHTML = `
+    <div class="stat-card"><strong>${aMonth.length}</strong><span>عمليات هذا الشهر</span></div>
+    <div class="stat-card"><strong>${aTotalCount}</strong><span>إجمالي التقييمات</span></div>
+    <div class="stat-card"><strong>${aTotalCost.toLocaleString()}</strong><span>إجمالي التكلفة</span></div>
+  `;
+}
+
+// ==================== 📤 تصدير Excel (شيت واحد: حسابات) ====================
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+  const now = new Date();
+  const thisMonth = now.toISOString().slice(0,7);
+
+  // أسماء الشهور بالعربي
+  const monthNames = ['يناير','فبراير','مارس','أبريل','مايو','يونيو',
+                      'يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const monthName = monthNames[now.getMonth()];
+  const year = now.getFullYear();
+
+  const sMonth = sessions.filter(s => s.date.startsWith(thisMonth));
+  const aMonth = assessments.filter(a => a.date.startsWith(thisMonth));
+
+  // بناء صفوف الشيت الواحد
+  const rows = [];
+
+  // عنوان رئيسي
+  rows.push({ 'النوع': '📊 حسابات مركز iCAN', 'الاسم': '', 'العدد': '', 'المدة': '', 'التكلفة': '', 'التاريخ': '', 'ملاحظة': '' });
+  rows.push({ 'النوع': `الشهر: ${monthName} ${year}`, 'الاسم': '', 'العدد': '', 'المدة': '', 'التكلفة': '', 'التاريخ': '', 'ملاحظة': '' });
+  rows.push({});
+
+  // ===== قسم الجلسات =====
+  rows.push({ 'النوع': '📅 الجلسات', 'الاسم': '', 'العدد': '', 'المدة': '', 'التكلفة': '', 'التاريخ': '', 'ملاحظة': '' });
+  if (sMonth.length) {
+    sMonth.forEach(s => {
+      rows.push({
+        'النوع': 'جلسة',
+        'الاسم': s.name,
+        'العدد': s.count,
+        'المدة': s.duration + ' د',
+        'التكلفة': s.cost,
+        'التاريخ': s.date,
+        'ملاحظة': s.report ? '⚠️ محتاج جلسات' : '—'
+      });
+    });
+    // إجمالي الجلسات
+    rows.push({
+      'النوع': 'إجمالي الجلسات',
+      'الاسم': '',
+      'العدد': sMonth.reduce((x,s)=>x+s.count,0),
+      'المدة': sMonth.reduce((x,s)=>x+s.duration*s.count,0) + ' د',
+      'التكلفة': sMonth.reduce((x,s)=>x+s.cost,0),
+      'التاريخ': '',
+      'ملاحظة': ''
+    });
+  } else {
+    rows.push({ 'النوع': 'لا توجد جلسات هذا الشهر', 'الاسم': '', 'العدد': '', 'المدة': '', 'التكلفة': '', 'التاريخ': '', 'ملاحظة': '' });
+  }
+
+  rows.push({});
+  rows.push({});
+
+  // ===== قسم التقييمات =====
+  rows.push({ 'النوع': '📋 التقييمات', 'الاسم': '', 'العدد': '', 'المدة': '', 'التكلفة': '', 'التاريخ': '', 'ملاحظة': '' });
+  if (aMonth.length) {
+    aMonth.forEach(a => {
+      rows.push({
+        'النوع': 'تقييم',
+        'الاسم': a.name,
+        'العدد': a.count,
+        'المدة': '—',
+        'التكلفة': a.cost,
+        'التاريخ': a.date,
+        'ملاحظة': a.report ? '⚠️ محتاج جلسات' : '—'
+      });
+    });
+    // إجمالي التقييمات
+    rows.push({
+      'النوع': 'إجمالي التقييمات',
+      'الاسم': '',
+      'العدد': aMonth.reduce((x,a)=>x+a.count,0),
+      'المدة': '—',
+      'التكلفة': aMonth.reduce((x,a)=>x+a.cost,0),
+      'التاريخ': '',
+      'ملاحظة': ''
+    });
+  } else {
+    rows.push({ 'النوع': 'لا توجد تقييمات هذا الشهر', 'الاسم': '', 'العدد': '', 'المدة': '', 'التكلفة': '', 'التاريخ': '', 'ملاحظة': '' });
+  }
+
+  rows.push({});
+  rows.push({});
+
+  // ===== الإجمالي العام =====
+  const grandCount = sMonth.reduce((x,s)=>x+s.count,0) + aMonth.reduce((x,a)=>x+a.count,0);
+  const grandCost  = sMonth.reduce((x,s)=>x+s.cost,0) + aMonth.reduce((x,a)=>x+a.cost,0);
+  rows.push({
+    'النوع': '💰 الإجمالي العام',
+    'الاسم': '',
+    'العدد': grandCount,
+    'المدة': sMonth.reduce((x,s)=>x+s.duration*s.count,0) + ' د',
+    'التكلفة': grandCost,
+    'التاريخ': '',
+    'ملاحظة': ''
+  });
+
+  // إنشاء الشيت باسم "حسابات"
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [
+    { wch: 22 }, // النوع
+    { wch: 22 }, // الاسم
+    { wch: 10 }, // العدد
+    { wch: 12 }, // المدة
+    { wch: 14 }, // التكلفة
+    { wch: 14 }, // التاريخ
+    { wch: 18 }  // ملاحظة
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'حسابات');
+
+  // اسم الملف فيه الشهر تلقائياً
+  XLSX.writeFile(wb, `حسابات_iCAN_${monthName}_${year}.xlsx`);
+}
+
+// ==================== 🚀 التهيئة ====================
+window.addEventListener('DOMContentLoaded', () => {
+  if (sessionStorage.getItem(AUTH_KEY) === '1') {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  }
+  const today = new Date().toISOString().slice(0,10);
+  sDate.value = today;
+  aDate.value = today;
+  render();
+  setTimeout(() => document.getElementById('pwInput')?.focus(), 100);
+});
+</script>
+</body>
+</html>
